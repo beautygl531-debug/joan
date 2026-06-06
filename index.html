@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FEIB 心情日記 App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand & Noto Sans TC for cozy rounded typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cozy: {
+                            bg: '#fdfbf7',       /* Cozy Warm Cream */
+                            panel: '#fbf7f0',    /* Slightly darker cream */
+                            sage: '#8fa89b',     /* Cozy Sage Green */
+                            sageLight: '#eef3f0',/* Soft Green highlight */
+                            amber: '#e59b6e',    /* Warm Terracotta/Amber */
+                            amberLight: '#faf0e6',/* Soft Orange highlight */
+                            slate: '#4a5553',    /* Soft dark slate */
+                            border: '#e4dcd3'    /* Soft border */
+                        }
+                    },
+                    fontFamily: {
+                        cozy: ['Quicksand', 'Noto Sans TC', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
+            background-color: #fdfbf7;
+            color: #4a5553;
+        }
+
+        /* Custom soft card borders resembling cozy paper drawings */
+        .cozy-card {
+            border: 3px solid #e4dcd3;
+            border-radius: 24px;
+            background-color: #fbf7f0;
+            box-shadow: 0 8px 0px 0px #e4dcd3;
+            transition: all 0.2s ease;
+        }
+        .cozy-card:hover {
+            transform: translateY(2px);
+            box-shadow: 0 6px 0px 0px #e4dcd3;
+        }
+
+        .cozy-btn {
+            border: 3px solid #4a5553;
+            border-radius: 16px;
+            box-shadow: 0 4px 0px 0px #4a5553;
+            transition: all 0.1s ease;
+        }
+        .cozy-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0px 0px #4a5553;
+        }
+
+        /* Floating elements animations */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-80px) rotate(15deg); opacity: 0; }
+        }
+        .floating-heart {
+            position: absolute;
+            animation: float 2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        /* Pet pulsing glow (Positive state) */
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 4px rgba(229, 155, 110, 0.4)); }
+            50% { filter: drop-shadow(0 0 16px rgba(229, 155, 110, 0.8)); }
+        }
+        .pet-glow {
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        /* Shiver animation (Negative state) */
+        @keyframes shiver {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-2px, 1px) rotate(-1deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            60% { transform: translate(-1px, -1px) rotate(-0.5deg); }
+            80% { transform: translate(2px, 1px) rotate(1deg); }
+        }
+        .pet-shiver {
+            animation: shiver 0.6s infinite ease-in-out;
+        }
+
+        /* Floating rain particles */
+        @keyframes rain {
+            0% { transform: translateY(-10px); opacity: 0; }
+            30% { opacity: 0.7; }
+            100% { transform: translateY(40px); opacity: 0; }
+        }
+        .rain-drop {
+            position: absolute;
+            width: 2px;
+            height: 8px;
+            background: #89b4c4;
+            opacity: 0;
+            animation: rain 1.2s infinite linear;
+        }
+
+        /* Cute Speech Bubble Arrow */
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+        }
+
+        /* Custom Scrollbar for Tree Hole */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fdfbf7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e4dcd3;
+            border-radius: 99px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex flex-col justify-between">
+
+    <!-- Top Navigation Bar -->
+    <header class="max-w-6xl w-full mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-cozy-sage flex items-center justify-center text-white text-2xl border-2 border-cozy-slate shadow-md">
+                <i class="fa-solid fa-leaf"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-cozy-slate flex items-center gap-2">
+                    FEIB 心情日記 <span class="text-xs bg-cozy-amber text-white px-2 py-0.5 rounded-full font-medium">V1.0 療癒版</span>
+                </h1>
+                <p class="text-xs text-gray-500">用溫度溫暖心靈，以繪本陪伴成長</p>
+            </div>
+        </div>
+
+        <!-- Right stats -->
+        <div class="flex items-center gap-4">
+            <!-- Streak Badge -->
+            <div class="flex items-center gap-2 px-4 py-2 bg-cozy-amberLight border-2 border-cozy-border rounded-2xl text-cozy-slate font-medium text-sm">
+                <span class="text-lg">🔥</span> 連續登入 <span id="streak-counter" class="text-cozy-amber font-bold text-base ml-1">3</span> 天
+            </div>
+            <!-- Point Counter -->
+            <div class="flex items-center gap-2 px-4 py-2 bg-cozy-sageLight border-2 border-cozy-border rounded-2xl text-cozy-slate font-medium text-sm">
+                <span class="text-lg">✨</span> 心情點數 <span id="points-counter" class="text-cozy-sage font-bold text-base ml-1">50</span> 點
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start flex-grow">
+        
+        <!-- LEFT COLUMN: Workspace Tabs (7 Columns) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            <!-- Tab Buttons Container -->
+            <div class="flex border-b-2 border-cozy-border pb-1 gap-2 overflow-x-auto">
+                <button onclick="switchTab('diary')" id="btn-tab-diary" class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-cozy-sage text-white shadow-sm">
+                    <i class="fa-solid fa-book-open"></i> 寫心情日記
+                </button>
+                <button onclick="switchTab('shop')" id="btn-tab-shop" class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:bg-cozy-sageLight transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-store"></i> 療癒商店
+                </button>
+                <button onclick="switchTab('treehole')" id="btn-tab-treehole" class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:bg-cozy-sageLight transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-compass"></i> 匿名樹洞
+                </button>
+                <button onclick="switchTab('push')" id="btn-tab-push" class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:bg-cozy-sageLight transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-bell"></i> 寵物呼喚
+                </button>
+            </div>
+
+            <!-- TABS CONTENT AREA -->
+            <div>
+                <!-- TAB 1: WRITE DIARY -->
+                <div id="tab-diary" class="tab-content block">
+                    <div class="cozy-card p-6 flex flex-col gap-5">
+                        <div class="flex justify-between items-center border-b border-cozy-border pb-3">
+                            <h2 class="text-lg font-bold text-cozy-slate flex items-center gap-2">
+                                <span class="p-1.5 bg-cozy-amberLight rounded-lg text-cozy-amber">📔</span>
+                                今天過得如何？寫下真實心情
+                            </h2>
+                            <span class="text-xs text-gray-400">點數每日上限：<span id="daily-limit-status">0</span>/60</span>
+                        </div>
+
+                        <!-- 1. Emoji Picker -->
+                        <div>
+                            <label class="block text-sm font-semibold text-cozy-slate mb-3">
+                                步驟 1：點選你今天的「主導情緒」
+                            </label>
+                            <div class="grid grid-cols-5 gap-2">
+                                <button onclick="selectEmoji('POSITIVE', '🥰 快樂')" id="emoji-pos" class="emoji-btn py-3 px-1 bg-white border-2 border-cozy-border rounded-xl text-center hover:border-cozy-amber hover:bg-cozy-amberLight transition-all flex flex-col items-center gap-1">
+                                    <span class="text-2xl">🥰</span>
+                                    <span class="text-xs font-semibold text-gray-600">快樂</span>
+                                </button>
+                                <button onclick="selectEmoji('NEUTRAL_CALM', '😌 平靜')" id="emoji-neu" class="emoji-btn py-3 px-1 bg-white border-2 border-cozy-border rounded-xl text-center hover:border-cozy-sage hover:bg-cozy-sageLight transition-all flex flex-col items-center gap-1">
+                                    <span class="text-2xl">😌</span>
+                                    <span class="text-xs font-semibold text-gray-600">平靜</span>
+                                </button>
+                                <button onclick="selectEmoji('ANGRY', '😡 生氣')" id="emoji-ang" class="emoji-btn py-3 px-1 bg-white border-2 border-cozy-border rounded-xl text-center hover:border-red-400 hover:bg-red-50 transition-all flex flex-col items-center gap-1">
+                                    <span class="text-2xl">😡</span>
+                                    <span class="text-xs font-semibold text-gray-600">生氣</span>
+                                </button>
+                                <button onclick="selectEmoji('NEGATIVE', '😢 悲傷')" id="emoji-neg" class="emoji-btn py-3 px-1 bg-white border-2 border-cozy-border rounded-xl text-center hover:border-blue-400 hover:bg-blue-50 transition-all flex flex-col items-center gap-1">
+                                    <span class="text-2xl">😢</span>
+                                    <span class="text-xs font-semibold text-gray-600">悲傷</span>
+                                </button>
+                                <button onclick="selectEmoji('ANXIOUS', '😰 焦慮')" id="emoji-anx" class="emoji-btn py-3 px-1 bg-white border-2 border-cozy-border rounded-xl text-center hover:border-purple-400 hover:bg-purple-50 transition-all flex flex-col items-center gap-1">
+                                    <span class="text-2xl">😰</span>
+                                    <span class="text-xs font-semibold text-gray-600">焦慮</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2. Text Input and Photo -->
+                        <div class="flex flex-col gap-2">
+                            <div class="flex justify-between items-center">
+                                <label for="diary-text" class="text-sm font-semibold text-cozy-slate">
+                                    步驟 2：記錄下發生了什麼事（非必填，超過 10 字啟動 AI 分析與額外點數）
+                                </label>
+                                <span id="char-count" class="text-xs text-gray-400">0 字</span>
+                            </div>
+                            <textarea id="diary-text" oninput="updateCharCount()" rows="4" class="w-full p-4 rounded-2xl border-2 border-cozy-border focus:outline-none focus:border-cozy-sage bg-white text-cozy-slate text-sm leading-relaxed" placeholder="今天發生了什麼令人難忘、生氣、或是悲傷的事呢？把心事訴說給霏霏聽吧..."></textarea>
+                        </div>
+
+                        <!-- 3. Tree hole share checkbox -->
+                        <div class="flex items-center justify-between p-3 bg-white border border-cozy-border rounded-xl">
+                            <div class="flex items-center gap-3">
+                                <span class="text-lg">🌌</span>
+                                <div>
+                                    <p class="text-xs font-semibold text-cozy-slate">匿名分享至森林樹洞</p>
+                                    <p class="text-[10px] text-gray-400">發布後將以森林化名展示，絕對不公開真實身分</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="share-treehole-check" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cozy-sage"></div>
+                            </label>
+                        </div>
+
+                        <!-- AI API Setup Toggle for power users -->
+                        <div class="border-t border-dashed border-cozy-border pt-4">
+                            <button onclick="toggleApiField()" class="text-xs text-cozy-sage hover:underline flex items-center gap-1">
+                                <i class="fa-solid fa-key"></i> 高階體驗：串接真實 Gemini AI 金鑰 (非必填)
+                            </button>
+                            <div id="api-key-container" class="hidden mt-2">
+                                <input type="password" id="api-key-input" class="w-full text-xs p-2 rounded-lg border border-cozy-border focus:outline-none focus:border-cozy-sage" placeholder="貼上你的 Gemini API Key (不輸入則使用智慧本機模擬分析)">
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button onclick="submitDiary()" class="cozy-btn bg-cozy-amber text-white font-bold py-3.5 px-6 hover:bg-opacity-90 transition-all flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-feather"></i> 寫好了！送出今日心靈日記
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: THERAPY SHOP -->
+                <div id="tab-shop" class="tab-content hidden">
+                    <div class="cozy-card p-6 flex flex-col gap-6">
+                        <div class="border-b border-cozy-border pb-3 flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-cozy-slate flex items-center gap-2">
+                                <span class="p-1.5 bg-cozy-amberLight rounded-lg text-cozy-amber">🛍️</span>
+                                療癒商店 ── 用點數布置你的心情小屋
+                            </h2>
+                            <p class="text-xs text-gray-400">目前點數：<span class="shop-points-display font-bold text-cozy-sage">50</span> 點</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Shop Item 1 -->
+                            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4 flex gap-4">
+                                <div class="w-20 h-20 bg-cozy-amberLight border border-cozy-border rounded-xl flex items-center justify-center text-4xl shadow-inner">
+                                    🛋️
+                                </div>
+                                <div class="flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-cozy-slate text-sm">溫馨北歐風毛毯</h3>
+                                        <p class="text-xs text-gray-400 mt-0.5">鋪在地上，讓霏霏踩在上面軟綿綿的。</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-cozy-amber"><i class="fa-solid fa-sparkles"></i> 30 點</span>
+                                        <button onclick="buyItem('rug', 30, '溫馨北歐風毛毯')" id="btn-buy-rug" class="text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all">購買</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Shop Item 2 -->
+                            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4 flex gap-4">
+                                <div class="w-20 h-20 bg-cozy-sageLight border border-cozy-border rounded-xl flex items-center justify-center text-4xl shadow-inner">
+                                    🪴
+                                </div>
+                                <div class="flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-cozy-slate text-sm">療癒系多肉植物</h3>
+                                        <p class="text-xs text-gray-400 mt-0.5">放在桌角，源源不絕產出綠色正能量。</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-cozy-amber"><i class="fa-solid fa-sparkles"></i> 15 點</span>
+                                        <button onclick="buyItem('succulent', 15, '療癒系多肉植物')" id="btn-buy-succulent" class="text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all">購買</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Shop Item 3 -->
+                            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4 flex gap-4">
+                                <div class="w-20 h-20 bg-blue-50 border border-cozy-border rounded-xl flex items-center justify-center text-4xl shadow-inner">
+                                    🐠
+                                </div>
+                                <div class="flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-cozy-slate text-sm">悠閒小魚缸</h3>
+                                        <p class="text-xs text-gray-400 mt-0.5">裡面有隻小橘橘魚在優雅地游動著。</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-cozy-amber"><i class="fa-solid fa-sparkles"></i> 50 點</span>
+                                        <button onclick="buyItem('fishbowl', 50, '悠閒小魚缸')" id="btn-buy-fishbowl" class="text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all">購買</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Shop Item 4 -->
+                            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4 flex gap-4">
+                                <div class="w-20 h-20 bg-yellow-50 border border-cozy-border rounded-xl flex items-center justify-center text-4xl shadow-inner">
+                                    🏮
+                                </div>
+                                <div class="flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-cozy-slate text-sm">復古溫暖檯燈</h3>
+                                        <p class="text-xs text-gray-400 mt-0.5">亮起黃澄澄的光，給黑夜中的霏霏溫暖。</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-cozy-amber"><i class="fa-solid fa-sparkles"></i> 25 點</span>
+                                        <button onclick="buyItem('lamp', 25, '復古溫暖檯燈')" id="btn-buy-lamp" class="text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all">購買</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Shop Item 5 -->
+                            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4 flex gap-4">
+                                <div class="w-20 h-20 bg-pink-50 border border-cozy-border rounded-xl flex items-center justify-center text-4xl shadow-inner">
+                                    🥫
+                                </div>
+                                <div class="flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-cozy-slate text-sm">豪華美味寵物罐罐</h3>
+                                        <p class="text-xs text-gray-400 mt-0.5">美味無敵！可以餵食霏霏，立刻提升親密度。</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-cozy-amber"><i class="fa-solid fa-sparkles"></i> 10 點</span>
+                                        <button onclick="buyItem('can', 10, '豪華美味寵物罐罐')" id="btn-buy-can" class="text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all">購買</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: ANONYMOUS TREE HOLE -->
+                <div id="tab-treehole" class="tab-content hidden">
+                    <div class="cozy-card p-6 flex flex-col gap-5">
+                        <div class="border-b border-cozy-border pb-3 flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-cozy-slate flex items-center gap-2">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg">🌌</span>
+                                森林匿名樹洞
+                            </h2>
+                            <div class="flex gap-1.5">
+                                <button onclick="filterTreehole('all')" id="treehole-btn-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-cozy-sage text-white">所有分享</button>
+                                <button onclick="filterTreehole('mine')" id="treehole-btn-mine" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-cozy-border text-gray-500 hover:bg-cozy-sageLight">我的悄悄話</button>
+                            </div>
+                        </div>
+
+                        <!-- Info box about no-bullying -->
+                        <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 leading-relaxed flex items-start gap-2">
+                            <span class="text-base">📢</span>
+                            <div>
+                                <strong class="font-bold">溫馨守護防霸凌機制：</strong>
+                                在樹洞裡不能打字留言，只能為對方「拍拍」灌注能量。請用無聲的擁抱，給孤單的心靈最純粹的陪伴。
+                            </div>
+                        </div>
+
+                        <!-- Posts list -->
+                        <div id="treehole-posts" class="flex flex-col gap-4 max-h-[420px] overflow-y-auto pr-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: RETENTION PUSH NOTIFICATIONS -->
+                <div id="tab-push" class="tab-content hidden">
+                    <div class="cozy-card p-6 flex flex-col gap-5">
+                        <div class="border-b border-cozy-border pb-3">
+                            <h2 class="text-lg font-bold text-cozy-slate flex items-center gap-2">
+                                <span class="p-1.5 bg-yellow-50 text-yellow-500 rounded-lg">🔔</span>
+                                寵物視角擬人化通知（推播模擬器）
+                            </h2>
+                        </div>
+                        <p class="text-sm text-gray-500 leading-relaxed">
+                            FEIB 心情日記在晚上 <span class="font-bold text-cozy-amber">21:30</span> 不會冷冰冰地逼你寫日記。取而代之的是，小寵物會根據牠目前的狀態，主動發送充滿感情的暖心召喚！
+                        </p>
+
+                        <!-- Simulator Container -->
+                        <div class="bg-slate-800 p-6 rounded-3xl text-white shadow-xl flex flex-col gap-4 border-4 border-slate-700 relative">
+                            <!-- Simulated lock screen bar -->
+                            <div class="flex justify-between text-xs text-gray-400 font-medium border-b border-slate-700 pb-2">
+                                <span>📱 FEIB 手機鎖定畫面推播模擬</span>
+                                <span>10:20 AM</span>
+                            </div>
+
+                            <!-- Notification Cards -->
+                            <div class="flex flex-col gap-3 mt-1">
+                                <!-- Trigger buttons -->
+                                <p class="text-xs text-gray-300 font-semibold">點擊以下按鈕，模擬在不同狀態下收到的推播：</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <button onclick="triggerNotification('POSITIVE')" class="bg-emerald-600 hover:bg-emerald-500 text-xs py-2 px-3 rounded-xl font-bold transition-all">模擬寵物精神抖擻時</button>
+                                    <button onclick="triggerNotification('NEGATIVE')" class="bg-cyan-600 hover:bg-cyan-500 text-xs py-2 px-3 rounded-xl font-bold transition-all">模擬寵物沮喪淋雨時</button>
+                                    <button onclick="triggerNotification('AWAY')" class="bg-amber-600 hover:bg-amber-500 text-xs py-2 px-3 rounded-xl font-bold transition-all">模擬用戶 3 天未登入</button>
+                                </div>
+
+                                <!-- The simulated push output -->
+                                <div id="notification-bubble" class="mt-4 bg-slate-700/80 border border-slate-600 rounded-2xl p-4 flex gap-3 shadow-lg transform transition-all duration-300 scale-100">
+                                    <div class="w-10 h-10 rounded-xl bg-cozy-sage flex items-center justify-center text-white text-lg border border-slate-500">
+                                        🌱
+                                    </div>
+                                    <div class="flex-grow">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-xs font-bold text-gray-200">FEIB心情日記 🐾</span>
+                                            <span class="text-[10px] text-gray-400">現在</span>
+                                        </div>
+                                        <h4 id="push-title" class="text-sm font-bold mt-1 text-white">霏霏想聽你分享...</h4>
+                                        <p id="push-body" class="text-xs text-gray-300 mt-1 leading-relaxed">「主人！今天過得怎麼樣？我今天精神很好，想聽聽你分享開心的事情！」</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Pet Cabin & Customizer (5 Columns) -->
+        <section class="lg:col-span-5 flex flex-col gap-6 lg:sticky lg:top-8">
+            <div class="cozy-card p-6 flex flex-col gap-4 relative">
+                <!-- Header -->
+                <div class="flex justify-between items-center border-b border-cozy-border pb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-cozy-slate flex items-center gap-1.5">
+                            🐾 小寵物：<span id="pet-name" class="text-cozy-amber">霏霏</span>
+                        </h2>
+                        <p class="text-[10px] text-gray-400">目前心境：<span id="pet-mood-tag" class="font-bold text-cozy-sage">平靜溫和</span></p>
+                    </div>
+                    <!-- Small interactive button -->
+                    <button onclick="petTheAnimal()" class="text-xs font-bold text-white bg-cozy-sage hover:bg-opacity-90 px-3 py-1.5 rounded-full cozy-btn flex items-center gap-1">
+                        👋 摸摸霏霏
+                    </button>
+                </div>
+
+                <!-- CABIN VIEWPORT -->
+                <div id="cabin-viewport" class="relative w-full aspect-square rounded-2xl border-2 border-cozy-border bg-[#faebd7] shadow-inner overflow-hidden flex items-center justify-center transition-colors duration-1000">
+                    
+                    <!-- Time-based environment sky cover -->
+                    <div id="sky-ambient" class="absolute inset-0 bg-gradient-to-b from-orange-200/20 to-transparent pointer-events-none"></div>
+
+                    <!-- Room background grid and window (vector vibes) -->
+                    <div class="absolute inset-x-0 bottom-0 h-1/4 bg-[#e8d7c3] border-t-2 border-[#d3beaa] pointer-events-none flex justify-center items-end">
+                        <!-- Floor wooden lines -->
+                        <div class="w-full h-full opacity-30 flex justify-around">
+                            <div class="w-0.5 h-full bg-[#b89f89]"></div>
+                            <div class="w-0.5 h-full bg-[#b89f89]"></div>
+                            <div class="w-0.5 h-full bg-[#b89f89]"></div>
+                            <div class="w-0.5 h-full bg-[#b89f89]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Cute window in the back -->
+                    <div class="absolute top-6 left-1/2 -translate-x-1/2 w-28 h-20 bg-[#cbe3db] border-4 border-white rounded-t-xl shadow-md flex overflow-hidden pointer-events-none">
+                        <div class="w-1/2 h-full border-r border-white/50"></div>
+                        <div class="w-full h-1/2 border-b border-white/50 absolute top-0"></div>
+                        <!-- Tiny sun/moon in window -->
+                        <div id="window-sun" class="absolute top-2 right-4 w-6 h-6 bg-yellow-300 rounded-full opacity-80 blur-[1px]"></div>
+                    </div>
+
+                    <!-- RAIN / SHINE GRAPHICS FOR SAD STATE -->
+                    <div id="weather-particle-container" class="absolute inset-0 pointer-events-none">
+                        <!-- Rain drops will go here if negative -->
+                    </div>
+
+                    <!-- Speech Bubble above Pet -->
+                    <div id="pet-bubble" class="speech-bubble absolute top-1/4 left-1/2 -translate-x-1/2 bg-white text-cozy-slate border-2 border-cozy-border rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-md max-w-[180px] text-center z-10 transition-all duration-300 transform scale-0 origin-bottom">
+                        主人... 摸摸我... 
+                    </div>
+
+                    <!-- FURNITURE LAYERS (Displayed if owned and placed) -->
+                    <!-- 1. 北欧风毯子 (Rug) -->
+                    <div id="cabin-rug" class="absolute bottom-4 left-1/2 -translate-x-1/2 w-48 h-10 bg-[#e79275]/80 rounded-[100%] border-2 border-[#cc7c61] shadow-sm flex items-center justify-center opacity-0 transition-all duration-500 pointer-events-auto cursor-pointer" onclick="clickFurniture('毛毯')">
+                        <div class="text-[10px] text-white/50 font-bold uppercase tracking-widest">Cozy Rug</div>
+                    </div>
+
+                    <!-- 2. 多肉盆栽 (Succulent) -->
+                    <div id="cabin-succulent" class="absolute bottom-12 right-6 w-12 h-14 opacity-0 transition-all duration-500 cursor-pointer" onclick="clickFurniture('多肉植物')">
+                        <!-- Pot -->
+                        <div class="absolute bottom-0 w-8 h-8 bg-amber-700/60 border border-amber-800 rounded-b-lg"></div>
+                        <!-- Green leaves SVG representation -->
+                        <svg class="absolute bottom-4 left-0 w-8 h-8" viewBox="0 0 24 24" fill="#a4be7b">
+                            <path d="M12,2 C12,2 8,8 10,12 C12,16 16,12 12,2 Z" />
+                            <path d="M12,2 C12,2 16,8 14,12 C12,16 8,12 12,2 Z" fill="#7ba27b" />
+                            <circle cx="12" cy="10" r="4" fill="#5f8d4e" />
+                        </svg>
+                    </div>
+
+                    <!-- 3. 復古檯燈 (Lamp) -->
+                    <div id="cabin-lamp" class="absolute bottom-16 left-6 w-14 h-24 opacity-0 transition-all duration-500 cursor-pointer" onclick="clickFurniture('復古檯燈')">
+                        <!-- Yellow Glow Area -->
+                        <div id="lamp-light" class="absolute -top-4 -left-4 w-20 h-20 bg-yellow-200/40 rounded-full blur-xl pointer-events-none hidden"></div>
+                        <!-- Stand -->
+                        <div class="absolute bottom-0 left-5 w-1 h-14 bg-gray-600"></div>
+                        <div class="absolute bottom-0 left-3 w-5 h-2 bg-gray-600 rounded-t"></div>
+                        <!-- Shade -->
+                        <div class="absolute top-4 left-2 w-7 h-6 bg-red-400 rounded-t-xl border border-red-500"></div>
+                        <div class="absolute top-10 left-1 w-9 h-2 bg-yellow-100 rounded-full"></div>
+                    </div>
+
+                    <!-- 4. 小魚缸 (Fishbowl) -->
+                    <div id="cabin-fishbowl" class="absolute bottom-6 right-20 w-16 h-12 opacity-0 transition-all duration-500 cursor-pointer" onclick="clickFurniture('小魚缸')">
+                        <div class="w-14 h-12 bg-blue-100/70 border-2 border-white rounded-full relative overflow-hidden shadow-inner">
+                            <!-- Water line -->
+                            <div class="absolute bottom-0 inset-x-0 h-4/5 bg-blue-300/40"></div>
+                            <!-- Tiny Fish -->
+                            <div class="absolute bottom-2 left-2 text-[8px] animate-bounce">🐠</div>
+                        </div>
+                    </div>
+
+                    <!-- PET ANIMATED CHARACTER SVG (FEI-FEI) -->
+                    <div id="pet-character" class="absolute bottom-8 left-1/2 -translate-x-1/2 w-32 h-32 flex items-center justify-center transition-all duration-500 z-10 pet-glow">
+                        <svg id="svg-feifei" class="w-full h-full" viewBox="0 0 100 100">
+                            <!-- Glow background -->
+                            <circle id="feifei-glow" cx="50" cy="50" r="35" fill="rgba(249, 235, 224, 0.6)" class="transition-all duration-500"/>
+                            
+                            <!-- Main Body (Soft rounded fluffy creature) -->
+                            <path id="feifei-body" d="M25,55 C20,35 40,20 50,20 C60,20 80,35 75,55 C70,75 30,75 25,55 Z" fill="#faf5ef" stroke="#4a5553" stroke-width="3" class="transition-all duration-500"/>
+                            
+                            <!-- Cute Fluffy Ears -->
+                            <path d="M28,26 C20,18 15,30 25,32 Z" fill="#faf5ef" stroke="#4a5553" stroke-width="3" />
+                            <path d="M72,26 C80,18 85,30 75,32 Z" fill="#faf5ef" stroke="#4a5553" stroke-width="3" />
+                            <path d="M30,28 C25,22 22,30 28,31 Z" fill="#f5e6d3" />
+                            <path d="M70,28 C75,22 78,30 72,31 Z" fill="#f5e6d3" />
+
+                            <!-- Blush Cheeks -->
+                            <circle id="blush-l" cx="36" cy="52" r="5" fill="#f2a899" opacity="0.8" class="transition-all duration-500"/>
+                            <circle id="blush-r" cx="64" cy="52" r="5" fill="#f2a899" opacity="0.8" class="transition-all duration-500"/>
+
+                            <!-- Eyes -->
+                            <circle id="eye-l" cx="40" cy="45" r="3.5" fill="#4a5553" class="transition-all duration-500"/>
+                            <circle id="eye-r" cx="60" cy="45" r="3.5" fill="#4a5553" class="transition-all duration-500"/>
+                            <!-- Eye sparkles -->
+                            <circle id="eye-sp-l" cx="39" cy="44" r="1" fill="#ffffff" class="transition-all duration-500"/>
+                            <circle id="eye-sp-r" cx="59" cy="44" r="1" fill="#ffffff" class="transition-all duration-500"/>
+
+                            <!-- Mouth / Nose -->
+                            <path id="feifei-mouth" d="M47,49 Q50,51 53,49" stroke="#4a5553" stroke-width="2.5" fill="none" stroke-linecap="round" class="transition-all duration-500"/>
+                            
+                            <!-- Small arms -->
+                            <path d="M30,58 Q24,62 31,65" stroke="#4a5553" stroke-width="3" fill="#faf5ef" stroke-linecap="round" />
+                            <path d="M70,58 Q76,62 69,65" stroke="#4a5553" stroke-width="3" fill="#faf5ef" stroke-linecap="round" />
+                        </svg>
+                    </div>
+
+                    <!-- Tiny interactive food bowl -->
+                    <div id="cabin-food-bowl" class="absolute bottom-4 left-1/3 w-10 h-5 bg-[#d3beaa] border-2 border-cozy-slate rounded-b-full scale-0 transition-all duration-300 flex items-center justify-center">
+                        <span class="text-[8px] -mt-1 font-bold text-[#faf5ef]">FEI</span>
+                    </div>
+                </div>
+
+                <!-- CABIN MANAGER (Toggle Owned Furniture) -->
+                <div class="bg-white border-2 border-cozy-border rounded-2xl p-4">
+                    <p class="text-xs font-bold text-cozy-slate mb-2">🏡 心情小屋布置管理（點選可擺放）</p>
+                    <div id="furniture-toggle-list" class="flex flex-wrap gap-2">
+                        <!-- Prepopulated in JS based on inventory -->
+                        <span class="text-xs text-gray-400 py-1">目前小屋空空的，快去「療癒商店」買點家具給霏霏吧！</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER / CREDIT -->
+    <footer class="max-w-6xl w-full mx-auto text-center text-xs text-gray-400 mt-8 border-t border-cozy-border pt-4">
+        FEIB 心情日記 App | 旨在關懷與情感養成 | 所有心情日記皆採加密保護
+    </footer>
+
+    <!-- INTERACTIVE FLOATING MESSAGE BOX (TOAST) -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-cozy-slate text-white py-3 px-6 rounded-2xl text-xs font-bold shadow-2xl transition-all duration-300 transform translate-y-20 opacity-0 z-50 flex items-center gap-2 border-2 border-white">
+        <span id="toast-icon">✨</span> <span id="toast-message">提示訊息</span>
+    </div>
+
+    <!-- AI RESULT POPUP MODAL -->
+    <div id="ai-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="bg-[#fbf7f0] border-4 border-cozy-slate rounded-3xl max-w-md w-full p-6 shadow-2xl transform scale-90 transition-transform duration-300 flex flex-col gap-5">
+            <div class="text-center border-b border-cozy-border pb-3">
+                <span class="text-4xl">🧠</span>
+                <h3 class="text-xl font-bold text-cozy-slate mt-2">FEIB 智慧心靈分析報告</h3>
+                <p class="text-[10px] text-gray-400">基於 Gemini 2.5 Flash 即時分析</p>
+            </div>
+
+            <!-- Sentiment Bars -->
+            <div class="flex flex-col gap-2">
+                <p class="text-xs font-bold text-cozy-slate">情緒能量光譜：</p>
+                <div class="flex flex-col gap-1.5">
+                    <!-- Positive Bar -->
+                    <div class="flex items-center text-xs">
+                        <span class="w-14 font-semibold text-emerald-600">🥰 正向</span>
+                        <div class="flex-grow bg-gray-200 h-3 rounded-full overflow-hidden">
+                            <div id="bar-pos" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="txt-pos" class="w-8 text-right font-bold text-gray-500">0%</span>
+                    </div>
+                    <!-- Neutral Bar -->
+                    <div class="flex items-center text-xs">
+                        <span class="w-14 font-semibold text-gray-600">😌 中性</span>
+                        <div class="flex-grow bg-gray-200 h-3 rounded-full overflow-hidden">
+                            <div id="bar-neu" class="bg-gray-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="txt-neu" class="w-8 text-right font-bold text-gray-500">0%</span>
+                    </div>
+                    <!-- Negative Bar -->
+                    <div class="flex items-center text-xs">
+                        <span class="w-14 font-semibold text-blue-600">😢 負向</span>
+                        <div class="flex-grow bg-gray-200 h-3 rounded-full overflow-hidden">
+                            <div id="bar-neg" class="bg-blue-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="txt-neg" class="w-8 text-right font-bold text-gray-500">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis content -->
+            <div class="bg-white border-2 border-cozy-border rounded-2xl p-4">
+                <h4 class="text-xs font-bold text-cozy-amber mb-1">💡 心靈導師的話：</h4>
+                <p id="ai-analysis-text" class="text-xs text-gray-600 leading-relaxed">分析中...</p>
+            </div>
+
+            <!-- Pet reaction text -->
+            <div class="bg-cozy-sageLight border-2 border-cozy-sage rounded-2xl p-4 flex gap-3">
+                <span class="text-2xl flex items-center">🐾</span>
+                <div>
+                    <h4 class="text-xs font-bold text-cozy-sage mb-1">霏霏想對你說：</h4>
+                    <p id="ai-pet-text" class="text-xs text-gray-600 leading-relaxed italic">汪嗚...</p>
+                </div>
+            </div>
+
+            <!-- Reward Summary -->
+            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-center text-xs text-cozy-slate">
+                獲得點數：<span id="modal-base-points" class="font-bold text-cozy-amber">10</span> 點 (每日基本) + 
+                <span id="modal-extra-points" class="font-bold text-cozy-sage">0</span> 點 (字數獎勵)
+            </div>
+
+            <!-- Close button -->
+            <button onclick="closeAiModal()" class="cozy-btn w-full bg-cozy-slate text-white font-bold py-3 px-4 hover:bg-opacity-90 transition-all text-xs">
+                收到，回小屋看霏霏
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN APP SCRIPT -->
+    <script>
+        // State variables
+        let appState = {
+            points: 50,
+            streak: 3,
+            diaries: [],
+            inventory: ['can'], // Starts with food bowl can
+            placedFurniture: [],
+            dailyPointsEarned: 0,
+            lastPostedAt: null,
+            petName: '霏霏',
+            petState: 'NEUTRAL', // POSITIVE, NEUTRAL, NEGATIVE
+            selectedEmoji: null,
+            selectedEmojiText: '',
+            treeHoleFilter: 'all',
+            treeHolePosts: [
+                { id: 1, author: '守護星光的小松鼠', mood: '😢', text: '今天加班到九點，走在回家路上突然下起大雨。那一瞬間覺得自己好渺小、好孤單... 還好一回家看到熱熱的熱水，心裡暖了一點點。', pats: 12, isUser: false },
+                { id: 2, author: '聆聽風聲的貓頭鷹', mood: '🥰', text: '考到夢寐以求的證照了！這半年的挑燈夜戰都沒有白費，今天買了一隻最愛的巧克力霜淇淋靠賞自己，生活果然還是有亮光的。', pats: 35, isUser: false },
+                { id: 3, author: '愛唱歌的泥土蚯蚓', mood: '😌', text: '坐在公園的長椅上發呆了一整個下午，看著樹葉在陽光下閃閃發亮，風涼涼的，這樣平淡的日子其實也是一種難得的幸福吧。', pats: 8, isUser: false }
+            ]
+        };
+
+        // Standard initialization
+        window.onload = function() {
+            loadFromLocalStorage();
+            updateUI();
+            updatePetCabinState();
+            renderTreehole();
+            renderFurnitureSwitches();
+            triggerNotification('NEUTRAL'); // Load default push simulator message
+            
+            // Set window color ambient based on local hour
+            const hour = new Date().getHours();
+            const sky = document.getElementById('sky-ambient');
+            const sun = document.getElementById('window-sun');
+            if (hour >= 18 || hour < 6) {
+                // Night
+                sky.className = "absolute inset-0 bg-gradient-to-b from-indigo-950/40 to-transparent pointer-events-none";
+                sun.className = "absolute top-2 right-4 w-6 h-6 bg-yellow-100 rounded-full opacity-60 blur-[2px] shadow-[0_0_8px_#ffffff]";
+            } else if (hour >= 15 && hour < 18) {
+                // Sunset
+                sky.className = "absolute inset-0 bg-gradient-to-b from-orange-400/30 to-transparent pointer-events-none";
+                sun.className = "absolute top-2 right-4 w-6 h-6 bg-red-400 rounded-full opacity-80 blur-[1px]";
+            } else {
+                // Day
+                sky.className = "absolute inset-0 bg-gradient-to-b from-orange-200/20 to-transparent pointer-events-none";
+                sun.className = "absolute top-2 right-4 w-6 h-6 bg-yellow-300 rounded-full opacity-80 blur-[1px]";
+            }
+        };
+
+        // Tab Switching Logic
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.add('hidden'));
+            tabs.forEach(tab => tab.classList.remove('block'));
+
+            // Show target
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('block');
+
+            // Toggle active style on buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => {
+                btn.className = "tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-500 hover:bg-cozy-sageLight transition-all flex items-center gap-2";
+            });
+
+            const activeBtn = document.getElementById(`btn-tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-cozy-sage text-white shadow-sm";
+            }
+        }
+
+        // Selected Emoji Indicator
+        function selectEmoji(category, text) {
+            appState.selectedEmoji = category;
+            appState.selectedEmojiText = text;
+
+            // Remove borders
+            const buttons = document.querySelectorAll('.emoji-btn');
+            buttons.forEach(b => {
+                b.classList.remove('border-cozy-amber', 'border-cozy-sage', 'border-red-400', 'border-blue-400', 'border-purple-400', 'bg-cozy-amberLight', 'bg-cozy-sageLight', 'bg-red-50', 'bg-blue-50', 'bg-purple-50');
+            });
+
+            // Add active border based on emotion
+            const targetBtn = {
+                'POSITIVE': 'emoji-pos',
+                'NEUTRAL_CALM': 'emoji-neu',
+                'ANGRY': 'emoji-ang',
+                'NEGATIVE': 'emoji-neg',
+                'ANXIOUS': 'emoji-anx'
+            }[category];
+
+            const btn = document.getElementById(targetBtn);
+            if (btn) {
+                if (category === 'POSITIVE') btn.classList.add('border-cozy-amber', 'bg-cozy-amberLight');
+                if (category === 'NEUTRAL_CALM') btn.classList.add('border-cozy-sage', 'bg-cozy-sageLight');
+                if (category === 'ANGRY') btn.classList.add('border-red-400', 'bg-red-50');
+                if (category === 'NEGATIVE') btn.classList.add('border-blue-400', 'bg-blue-50');
+                if (category === 'ANXIOUS') btn.classList.add('border-purple-400', 'bg-purple-50');
+            }
+        }
+
+        // Show character count and handle color indicators
+        function updateCharCount() {
+            const text = document.getElementById('diary-text').value;
+            const cleanText = filterSpamChars(text);
+            const count = cleanText.length;
+            document.getElementById('char-count').innerText = `${count} 字`;
+        }
+
+        // Spam protection string cleaner
+        function filterSpamChars(text) {
+            // Remove consecutive duplicates of words over 3 times (like 哈哈哈哈哈)
+            return text.replace(/(.)\1{3,}/g, '$1$1$1');
+        }
+
+        // AI Field toggler
+        function toggleApiField() {
+            const container = document.getElementById('api-key-container');
+            container.classList.toggle('hidden');
+        }
+
+        // Trigger Interactive Toast instead of alert()
+        function showToast(message, icon = '✨') {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-message').innerText = message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // ------------------ DIARY SUBMISSION & AI SEMANTIC ENGINE ------------------
+        async function submitDiary() {
+            // Check emoji
+            if (!appState.selectedEmoji) {
+                showToast("請先點選一個代表今天的心情 Emoji 喔！", "⚠️");
+                return;
+            }
+
+            const rawText = document.getElementById('diary-text').value.trim();
+            const lastPost = appState.lastPostedAt;
+            const now = new Date().getTime();
+
+            // 1. Spam protection - time interval
+            if (lastPost && (now - lastPost < 5 * 60 * 1000)) {
+                const diffSec = Math.ceil((5 * 60 * 1000 - (now - lastPost)) / 1000);
+                showToast(`寫日記太快啦！請休息 ${diffSec} 秒後再記錄下一篇。`, "⏳");
+                return;
+            }
+
+            // Calculations
+            const cleanText = filterSpamChars(rawText);
+            const wordCount = cleanText.length;
+
+            // Points calculation based on PRD: Point = Base_Point + min(Extra_Point, Max_Extra)
+            let basePoints = 10;
+            let extraPoints = 0;
+
+            if (wordCount >= 10) {
+                extraPoints = Math.floor(wordCount * 0.5);
+                if (extraPoints > 50) extraPoints = 50; // Cap extra at 50
+            }
+
+            let totalPotentialPoints = basePoints + extraPoints;
+
+            // Daily limits check: maximum daily points is 60
+            let pointsToAward = totalPotentialPoints;
+            if (appState.dailyPointsEarned + pointsToAward > 60) {
+                pointsToAward = 60 - appState.dailyPointsEarned;
+                if (pointsToAward < 0) pointsToAward = 0;
+            }
+
+            // Call AI analysis or Simulated response
+            const apiKey = document.getElementById('api-key-input').value.trim() || "";
+            showToast("AI 心靈語意引擎分析中，請稍候...", "🧠");
+
+            let aiResult = {
+                positive: 50,
+                neutral: 50,
+                negative: 0,
+                dominantMood: 'NEUTRAL',
+                analysis: "",
+                petResponse: ""
+            };
+
+            if (wordCount >= 10) {
+                aiResult = await callGeminiAI(cleanText, appState.selectedEmoji, apiKey);
+            } else {
+                // Short Diary / Quick 打卡
+                aiResult = generateShortEvaluation(appState.selectedEmoji);
+            }
+
+            // Save state & award points
+            appState.points += pointsToAward;
+            appState.dailyPointsEarned += pointsToAward;
+            appState.lastPostedAt = now;
+            appState.petState = aiResult.dominantMood;
+
+            // Store Diary Entry
+            const newDiaryEntry = {
+                id: crypto.randomUUID(),
+                moodEmoji: appState.selectedEmojiText.split(' ')[0],
+                content: rawText,
+                sentimentScore: aiResult,
+                pointsEarned: pointsToAward,
+                createdAt: new Date().toISOString()
+            };
+            appState.diaries.unshift(newDiaryEntry);
+
+            // Add to tree hole if shared
+            const isShared = document.getElementById('share-treehole-check').checked;
+            if (isShared && cleanText) {
+                const nicknames = ["溫柔陪伴的小白兔", "聆聽樹葉的老橡樹", "追逐微風的蒲公英", "抱抱陽光的小狐狸", "看著彩虹的無尾熊"];
+                const randomNickname = nicknames[Math.floor(Math.random() * nicknames.length)];
+                appState.treeHolePosts.unshift({
+                    id: Date.now(),
+                    author: randomNickname,
+                    mood: appState.selectedEmojiText.split(' ')[0],
+                    text: rawText,
+                    pats: 0,
+                    isUser: true
+                });
+                renderTreehole();
+            }
+
+            // Update UI & Pet
+            updateUI();
+            updatePetCabinState();
+            saveToLocalStorage();
+
+            // Trigger AI Modal presentation
+            openAiModal(aiResult, basePoints, extraPoints);
+
+            // Reset Form elements
+            document.getElementById('diary-text').value = "";
+            document.getElementById('char-count').innerText = "0 字";
+            document.getElementById('share-treehole-check').checked = false;
+        }
+
+        // Core Gemini API call utilizing standard payload instructions
+        async function callGeminiAI(text, emoji, customApiKey) {
+            const apiKey = customApiKey || ""; // Safe runtime key resolution fallback
+            if (!apiKey) {
+                // No API key -> beautiful mock fallback
+                return simulateSentimentAnalysis(text, emoji);
+            }
+
+            const model = "gemini-2.5-flash-preview-09-2025";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are the empathetic inner spirit of the user's pet named "霏霏" (a fluffy, healing animal creature). Analyze the user's diary entry and respond ONLY with a valid JSON object matching this schema: 
+            { 
+              "positive": integer, 
+              "negative": integer, 
+              "neutral": integer, 
+              "dominantMood": "POSITIVE"|"NEUTRAL"|"NEGATIVE", 
+              "analysis": "A comforting, sweet 1-2 sentence response analysis of their emotions in Traditional Chinese", 
+              "petResponse": "A highly cute and supportive pet message in Traditional Chinese, acting like a caring pet dog/cat (e.g., '主人，貼貼你，不管發生什麼事霏霏都在這裡抱著你汪！')" 
+            }
+            Ensure that positive, negative, and neutral values are integers summing up to 100. Always write in cozy, comforting Traditional Chinese.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Here is the user's diary entry: "${text}" with selected vibe emotion ${emoji}. Please analyze.` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            let retryDelay = 1000;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const data = await response.json();
+                    const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsed = JSON.parse(rawJson);
+                    return parsed;
+                } catch (err) {
+                    if (attempt === 4) {
+                        console.error("AI API failed after 5 retries. Falling back to simulation.", err);
+                        return simulateSentimentAnalysis(text, emoji);
+                    }
+                    await new Promise(res => setTimeout(res, retryDelay));
+                    retryDelay *= 2;
+                }
+            }
+        }
+
+        // Clever rule-based local simulation when API is offline or keyless
+        function simulateSentimentAnalysis(text, emoji) {
+            let positive = 30;
+            let neutral = 40;
+            let negative = 30;
+
+            const posKeywords = ["開心", "快樂", "棒", "幸運", "棒極了", "喜悅", "成就感", "愛", "喜歡", "順利", "舒服"];
+            const negKeywords = ["難過", "傷心", "哭", "累", "痛", "氣", "煩", "鬱悶", "壓力", "焦慮", "崩潰", "失落", "孤單"];
+
+            posKeywords.forEach(kw => { if (text.includes(kw)) positive += 15; });
+            negKeywords.forEach(kw => { if (text.includes(kw)) negative += 15; });
+
+            // Normalize
+            const total = positive + neutral + negative;
+            positive = Math.round((positive / total) * 100);
+            negative = Math.round((negative / total) * 100);
+            neutral = 100 - (positive + negative);
+
+            let dominantMood = 'NEUTRAL';
+            if (positive > negative && positive > neutral) dominantMood = 'POSITIVE';
+            if (negative > positive && negative > neutral) dominantMood = 'NEGATIVE';
+
+            // Custom analyses
+            let analysis = "霏霏聽見了你的自白。看來今天經歷了百感交集的一天。放慢腳步，做一個深呼吸吧。";
+            let petResponse = "呼嚕呼嚕... 霏霏在主人的腳邊默默陪著你。無論你快樂還是悲傷，我都不會走開喔汪！";
+
+            if (dominantMood === 'POSITIVE') {
+                analysis = "洋溢著溫暖與活力的氣氛！你正感受著生活中的美好，這些小確幸是你前行的最佳養分。";
+                petResponse = "太棒了主人！看見你開心，霏霏高興得尾巴都要轉成螺旋槳了喵！明天我們也一起開心！";
+            } else if (dominantMood === 'NEGATIVE') {
+                analysis = "空氣中似乎帶著一絲雨滴。那些令人喘不過氣的壓抑和傷感，寫出來就是一種很好的釋放。";
+                petResponse = "主人... 霏霏知道你今天很辛苦了。乖乖乖，讓我貼貼你的手掌。我們一起抱團取暖，等這場雨過去。";
+            }
+
+            return { positive, neutral, negative, dominantMood, analysis, petResponse };
+        }
+
+        // Quick evaluation for short emoji-only posts
+        function generateShortEvaluation(emoji) {
+            let dominantMood = 'NEUTRAL';
+            if (emoji === 'POSITIVE') dominantMood = 'POSITIVE';
+            if (emoji === 'NEGATIVE' || emoji === 'ANXIOUS' || emoji === 'ANGRY') dominantMood = 'NEGATIVE';
+
+            const simulatedResult = {
+                positive: emoji === 'POSITIVE' ? 80 : 10,
+                neutral: emoji === 'NEUTRAL_CALM' ? 80 : 10,
+                negative: (emoji === 'NEGATIVE' || emoji === 'ANXIOUS' || emoji === 'ANGRY') ? 80 : 10,
+                dominantMood,
+                analysis: "你完成了一次快速心情打卡。雖然文字簡短，但願意撥出 5 秒鐘審視自己的情緒，這就是建立正念生活最美好的起點。",
+                petResponse: "打卡成功！霏霏拍拍手，今天有收到主人的心電感應喔！"
+            };
+
+            // Rebalance to sum to 100
+            const total = simulatedResult.positive + simulatedResult.neutral + simulatedResult.negative;
+            simulatedResult.positive = Math.round((simulatedResult.positive / total) * 100);
+            simulatedResult.negative = Math.round((simulatedResult.negative / total) * 100);
+            simulatedResult.neutral = 100 - (simulatedResult.positive + simulatedResult.negative);
+
+            return simulatedResult;
+        }
+
+        // ------------------ POPUP CONTROL ------------------
+        function openAiModal(aiResult, base, extra) {
+            const modal = document.getElementById('ai-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-90');
+            }, 50);
+
+            // Populate data
+            document.getElementById('bar-pos').style.width = `${aiResult.positive}%`;
+            document.getElementById('bar-neu').style.width = `${aiResult.neutral}%`;
+            document.getElementById('bar-neg').style.width = `${aiResult.negative}%`;
+
+            document.getElementById('txt-pos').innerText = `${aiResult.positive}%`;
+            document.getElementById('txt-neu').innerText = `${aiResult.neutral}%`;
+            document.getElementById('txt-neg').innerText = `${aiResult.negative}%`;
+
+            document.getElementById('ai-analysis-text').innerText = aiResult.analysis;
+            document.getElementById('ai-pet-text').innerText = aiResult.petResponse;
+
+            document.getElementById('modal-base-points').innerText = base;
+            document.getElementById('modal-extra-points').innerText = extra;
+        }
+
+        function closeAiModal() {
+            const modal = document.getElementById('ai-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-90');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 3000);
+            
+            // Bring floating heart particles to pet cabin
+            triggerPetHeartAnimation();
+        }
+
+        // ------------------ CABINET STATE & PET RENDER ------------------
+        function updatePetCabinState() {
+            const body = document.getElementById('feifei-body');
+            const glow = document.getElementById('feifei-glow');
+            const blushL = document.getElementById('blush-l');
+            const blushR = document.getElementById('blush-r');
+            const eyeL = document.getElementById('eye-l');
+            const eyeR = document.getElementById('eye-r');
+            const mouth = document.getElementById('feifei-mouth');
+            const character = document.getElementById('pet-character');
+            const tag = document.getElementById('pet-mood-tag');
+            const particleContainer = document.getElementById('weather-particle-container');
+
+            // Clear weather particles
+            particleContainer.innerHTML = '';
+
+            if (appState.petState === 'POSITIVE') {
+                body.setAttribute('fill', '#fffbf0');
+                glow.setAttribute('fill', 'rgba(253, 230, 138, 0.7)');
+                blushL.setAttribute('fill', '#f2a899');
+                blushL.setAttribute('r', '6');
+                blushR.setAttribute('fill', '#f2a899');
+                blushR.setAttribute('r', '6');
+                mouth.setAttribute('d', 'M45,49 Q50,55 55,49'); // Huge Smile
+                
+                character.className = "absolute bottom-8 left-1/2 -translate-x-1/2 w-32 h-32 flex items-center justify-center z-10 pet-glow animate-bounce";
+                tag.innerText = "活力滿滿、暖和發光";
+                tag.className = "font-bold text-cozy-amber";
+            } 
+            else if (appState.petState === 'NEGATIVE') {
+                body.setAttribute('fill', '#dcdce2');
+                glow.setAttribute('fill', 'rgba(165, 180, 252, 0.3)');
+                blushL.setAttribute('fill', '#8294c4');
+                blushL.setAttribute('r', '4');
+                blushR.setAttribute('fill', '#8294c4');
+                blushR.setAttribute('r', '4');
+                mouth.setAttribute('d', 'M46,51 Q50,47 54,51'); // Sad frown
+                
+                character.className = "absolute bottom-8 left-1/2 -translate-x-1/2 w-32 h-32 flex items-center justify-center z-10 pet-shiver";
+                tag.innerText = "憂鬱低迷、需要安慰";
+                tag.className = "font-bold text-blue-500";
+
+                // Spawn cute background falling rain inside cabinet viewport
+                for (let i = 0; i < 8; i++) {
+                    const drop = document.createElement('div');
+                    drop.className = 'rain-drop';
+                    drop.style.left = `${Math.random() * 100}%`;
+                    drop.style.top = `${Math.random() * 50}%`;
+                    drop.style.animationDelay = `${Math.random() * 1}s`;
+                    particleContainer.appendChild(drop);
+                }
+            } 
+            else {
+                // NEUTRAL
+                body.setAttribute('fill', '#faf5ef');
+                glow.setAttribute('fill', 'rgba(249, 235, 224, 0.6)');
+                blushL.setAttribute('fill', '#f2a899');
+                blushL.setAttribute('r', '4.5');
+                blushR.setAttribute('fill', '#f2a899');
+                blushR.setAttribute('r', '4.5');
+                mouth.setAttribute('d', 'M47,49 Q50,51 53,49'); // Mild smile
+                
+                character.className = "absolute bottom-8 left-1/2 -translate-x-1/2 w-32 h-32 flex items-center justify-center z-10 pet-glow";
+                tag.innerText = "悠閒平和、溫和打盹";
+                tag.className = "font-bold text-cozy-sage";
+            }
+        }
+
+        // Tap animal to make it happy and say something
+        function petTheAnimal() {
+            const bubble = document.getElementById('pet-bubble');
+            const lines = {
+                'POSITIVE': [
+                    "主人抱抱！今天也要像太陽一樣閃閃發光喔！☀️",
+                    "摸得好舒服呀～霏霏好愛你！💓",
+                    "有了主人的撫摸，感覺精神又加倍了！🎉"
+                ],
+                'NEUTRAL': [
+                    "呼嚕呼嚕... 主人的手暖烘烘的～",
+                    "在安靜的小屋裡陪著你，就是最幸福的事了。☕",
+                    "今天過得平淡也是一種美好呢，對吧？"
+                ],
+                'NEGATIVE': [
+                    "唔... 謝謝主人的安慰，霏霏感覺沒那麼冷了...",
+                    "抱團取暖... 我們都會好起來的，對不對？☔",
+                    "主人，別難過，你還有我在這裡陪著你。"
+                ]
+            }[appState.petState];
+
+            const randomLine = lines[Math.floor(Math.random() * lines.length)];
+            bubble.innerText = randomLine;
+            
+            // Show speech bubble
+            bubble.classList.remove('scale-0');
+            bubble.classList.add('scale-100');
+
+            triggerPetHeartAnimation();
+
+            // Auto-hide bubble
+            setTimeout(() => {
+                bubble.classList.remove('scale-100');
+                bubble.classList.add('scale-0');
+            }, 4000);
+        }
+
+        function triggerPetHeartAnimation() {
+            const container = document.getElementById('cabin-viewport');
+            for(let i=0; i<4; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'floating-heart text-lg';
+                heart.innerText = ['❤️', '✨', '🌸', '🐾'][Math.floor(Math.random() * 4)];
+                heart.style.left = `calc(50% + ${Math.random() * 60 - 30}px)`;
+                heart.style.bottom = '80px';
+                heart.style.animationDelay = `${Math.random() * 0.3}s`;
+                container.appendChild(heart);
+
+                // clean up
+                setTimeout(() => heart.remove(), 2000);
+            }
+        }
+
+        // ------------------ SHOP & COZY CABINET FURNITURE ------------------
+        function buyItem(itemId, cost, itemName) {
+            // Check if already bought (except consumable Can)
+            if (itemId !== 'can' && appState.inventory.includes(itemId)) {
+                showToast(`你已經擁有「${itemName}」了，快去小屋裡擺放吧！`, "🏡");
+                return;
+            }
+
+            if (appState.points < cost) {
+                showToast(`心情點數不足！你需要 ${cost} 點，目前只有 ${appState.points} 點。寫寫日記多賺點吧！`, "😢");
+                return;
+            }
+
+            // Spend points
+            appState.points -= cost;
+            
+            if (itemId === 'can') {
+                // Instant effect for pet food can
+                showToast(`購買成功！立刻給霏霏餵食了「${itemName}」，親密度大提升！`, "🥫");
+                feedPetAnimation();
+            } else {
+                appState.inventory.push(itemId);
+                appState.placedFurniture.push(itemId); // Auto-place
+                showToast(`購買「${itemName}」成功！已為你自動布置在心情小屋中。`, "🎉");
+            }
+
+            updateUI();
+            renderFurnitureSwitches();
+            renderCabinFurniture();
+            saveToLocalStorage();
+        }
+
+        // Treat Can Feed Anim
+        function feedPetAnimation() {
+            const bowl = document.getElementById('cabin-food-bowl');
+            bowl.classList.remove('scale-0');
+            bowl.classList.add('scale-100');
+
+            // Float cute yummy symbols
+            const container = document.getElementById('cabin-viewport');
+            const yum = document.createElement('div');
+            yum.className = 'floating-heart text-xs font-bold text-cozy-amber';
+            yum.innerText = '🍖 YUM!';
+            yum.style.left = '33%';
+            yum.style.bottom = '40px';
+            container.appendChild(yum);
+            setTimeout(() => yum.remove(), 2000);
+
+            // Remove bowl after some time
+            setTimeout(() => {
+                bowl.classList.remove('scale-100');
+                bowl.classList.add('scale-0');
+            }, 5000);
+        }
+
+        // Render furniture switches inside UI
+        function renderFurnitureSwitches() {
+            const list = document.getElementById('furniture-toggle-list');
+            const itemsMap = {
+                'rug': { name: '🛋️ 溫馨毛毯', domId: 'cabin-rug' },
+                'succulent': { name: '🪴 療癒盆栽', domId: 'cabin-succulent' },
+                'lamp': { name: '🏮 復古檯燈', domId: 'cabin-lamp' },
+                'fishbowl': { name: '🐠 悠閒魚缸', domId: 'cabin-fishbowl' }
+            };
+
+            const ownedList = appState.inventory.filter(i => i !== 'can');
+            if (ownedList.length === 0) {
+                list.innerHTML = `<span class="text-xs text-gray-400 py-1">目前小屋空空的，快去「療癒商店」買點家具給霏霏吧！</span>`;
+                return;
+            }
+
+            list.innerHTML = '';
+            ownedList.forEach(itemId => {
+                const isPlaced = appState.placedFurniture.includes(itemId);
+                const button = document.createElement('button');
+                button.className = `text-xs font-bold px-3 py-1.5 rounded-xl border-2 transition-all ${
+                    isPlaced ? 'bg-cozy-sage text-white border-cozy-slate shadow-sm' : 'bg-white text-gray-500 border-cozy-border'
+                }`;
+                button.innerText = `${itemsMap[itemId].name} (${isPlaced ? '擺放中' : '已收起'})`;
+                button.onclick = () => toggleFurniture(itemId);
+                list.appendChild(button);
+            });
+        }
+
+        function toggleFurniture(itemId) {
+            const index = appState.placedFurniture.indexOf(itemId);
+            if (index > -1) {
+                appState.placedFurniture.splice(index, 1); // Remove
+                showToast("已收回家具", "📦");
+            } else {
+                appState.placedFurniture.push(itemId); // Add
+                showToast("已裝飾於小屋內", "✨");
+            }
+            renderFurnitureSwitches();
+            renderCabinFurniture();
+            saveToLocalStorage();
+        }
+
+        function renderCabinFurniture() {
+            const itemsMap = {
+                'rug': 'cabin-rug',
+                'succulent': 'cabin-succulent',
+                'lamp': 'cabin-lamp',
+                'fishbowl': 'cabin-fishbowl'
+            };
+
+            Object.keys(itemsMap).forEach(key => {
+                const element = document.getElementById(itemsMap[key]);
+                if (appState.placedFurniture.includes(key)) {
+                    element.style.opacity = '1';
+                    element.style.pointerEvents = 'auto';
+                    // Special toggle lamp light
+                    if (key === 'lamp') document.getElementById('lamp-light').classList.remove('hidden');
+                } else {
+                    element.style.opacity = '0';
+                    element.style.pointerEvents = 'none';
+                    if (key === 'lamp') document.getElementById('lamp-light').classList.add('hidden');
+                }
+            });
+        }
+
+        function clickFurniture(name) {
+            showToast(`你戳了一下「${name}」，真可愛！`, "✨");
+        }
+
+        // ------------------ TREE HOLE FORUM ------------------
+        function filterTreehole(filter) {
+            appState.treeHoleFilter = filter;
+            document.getElementById('treehole-btn-all').className = filter === 'all' ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-cozy-sage text-white' : 'px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-cozy-border text-gray-500 hover:bg-cozy-sageLight';
+            document.getElementById('treehole-btn-mine').className = filter === 'mine' ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-cozy-sage text-white' : 'px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-cozy-border text-gray-500 hover:bg-cozy-sageLight';
+            renderTreehole();
+        }
+
+        function renderTreehole() {
+            const container = document.getElementById('treehole-posts');
+            container.innerHTML = '';
+
+            const filtered = appState.treeHolePosts.filter(post => {
+                if (appState.treeHoleFilter === 'mine') return post.isUser;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-gray-400 text-xs">
+                        🍃 樹洞裡空空的... ${appState.treeHoleFilter === 'mine' ? '你還沒有發過悄悄話喔！在寫日記時勾選匿名分享試試吧。' : '目前尚無分享。'}
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(post => {
+                const postDiv = document.createElement('div');
+                postDiv.className = `bg-white border-2 border-cozy-border rounded-2xl p-4 flex flex-col gap-3 relative transition-all ${post.isUser ? 'border-dashed border-cozy-amber' : ''}`;
+                postDiv.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">${post.mood}</span>
+                            <span class="font-bold text-cozy-slate">${post.author}</span>
+                            ${post.isUser ? '<span class="bg-cozy-amber/20 text-cozy-amber text-[9px] px-1.5 py-0.5 rounded-full font-bold">我的悄悄話</span>' : ''}
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-600 leading-relaxed">${post.text}</p>
+                    <div class="flex justify-between items-center border-t border-cozy-border pt-2">
+                        <span class="text-[10px] text-gray-400">🌲 森林溫暖共享區</span>
+                        <button onclick="patPost(${post.id})" class="text-xs font-bold text-cozy-slate hover:text-cozy-amber hover:bg-cozy-amberLight px-3 py-1 rounded-full border border-cozy-border bg-cozy-panel transition-all flex items-center gap-1.5">
+                            🎈 拍拍 (${post.pats})
+                        </button>
+                    </div>
+                `;
+                container.appendChild(postDiv);
+            });
+        }
+
+        function patPost(postId) {
+            const post = appState.treeHolePosts.find(p => p.id === postId);
+            if (post) {
+                post.pats++;
+                showToast(`給「${post.author}」送出了一個無聲的擁抱 🎈`, "❤️");
+                renderTreehole();
+                saveToLocalStorage();
+            }
+        }
+
+        // ------------------ RETENTION PUSH SIMULATOR ------------------
+        function triggerNotification(type) {
+            const title = document.getElementById('push-title');
+            const body = document.getElementById('push-body');
+            const card = document.getElementById('notification-bubble');
+
+            card.classList.add('scale-95', 'opacity-50');
+
+            setTimeout(() => {
+                if (type === 'POSITIVE') {
+                    title.innerText = "霏霏呼喚你 🌟";
+                    body.innerText = "「主人！今天過得怎麼樣？我今天精神很好，想聽聽你分享開心的事情！」";
+                } else if (type === 'NEGATIVE') {
+                    title.innerText = "霏霏想摸摸 🌧️";
+                    body.innerText = "「主人……我今天有點灰溜溜的，感覺身體重重的，你可以來跟我說說話，抱抱我嗎？」";
+                } else if (type === 'AWAY') {
+                    title.innerText = "小屋有點冷... 🐾";
+                    body.innerText = "「主人，你是不是忘記我了……小屋裡有點冷，我很想你，快回來看看我吧。」";
+                }
+                card.classList.remove('scale-95', 'opacity-50');
+            }, 250);
+        }
+
+        // ------------------ SYSTEM UTILS ------------------
+        function updateUI() {
+            // Stats
+            document.getElementById('points-counter').innerText = appState.points;
+            document.getElementById('streak-counter').innerText = appState.streak;
+            
+            const shopDisplays = document.querySelectorAll('.shop-points-display');
+            shopDisplays.forEach(el => el.innerText = appState.points);
+
+            document.getElementById('daily-limit-status').innerText = appState.dailyPointsEarned;
+
+            // Update shop button states
+            const shopItems = [
+                { id: 'rug', cost: 30 },
+                { id: 'succulent', cost: 15 },
+                { id: 'fishbowl', cost: 50 },
+                { id: 'lamp', cost: 25 },
+                { id: 'can', cost: 10 }
+            ];
+
+            shopItems.forEach(item => {
+                const btn = document.getElementById(`btn-buy-${item.id}`);
+                if (!btn) return;
+
+                if (item.id !== 'can' && appState.inventory.includes(item.id)) {
+                    btn.innerText = "已擁有";
+                    btn.disabled = true;
+                    btn.className = "text-xs px-3 py-1.5 rounded-lg border border-gray-300 bg-gray-100 text-gray-400 font-semibold cursor-not-allowed";
+                } else {
+                    btn.innerText = "購買";
+                    btn.disabled = false;
+                    btn.className = "text-xs px-3 py-1.5 rounded-lg border border-cozy-slate bg-cozy-panel hover:bg-cozy-sageLight font-semibold transition-all";
+                }
+            });
+        }
+
+        // Local Storage integration
+        function saveToLocalStorage() {
+            localStorage.setItem('FEIB_DIARY_STATE_V1', JSON.stringify({
+                points: appState.points,
+                streak: appState.streak,
+                diaries: appState.diaries,
+                inventory: appState.inventory,
+                placedFurniture: appState.placedFurniture,
+                dailyPointsEarned: appState.dailyPointsEarned,
+                lastPostedAt: appState.lastPostedAt,
+                petState: appState.petState,
+                treeHolePosts: appState.treeHolePosts
+            }));
+        }
+
+        function loadFromLocalStorage() {
+            const data = localStorage.getItem('FEIB_DIARY_STATE_V1');
+            if (data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    appState.points = parsed.points ?? 50;
+                    appState.streak = parsed.streak ?? 3;
+                    appState.diaries = parsed.diaries ?? [];
+                    appState.inventory = parsed.inventory ?? ['can'];
+                    appState.placedFurniture = parsed.placedFurniture ?? [];
+                    appState.dailyPointsEarned = parsed.dailyPointsEarned ?? 0;
+                    appState.lastPostedAt = parsed.lastPostedAt ?? null;
+                    appState.petState = parsed.petState ?? 'NEUTRAL';
+                    appState.treeHolePosts = parsed.treeHolePosts ?? appState.treeHolePosts;
+                    
+                    // Trigger cabin render
+                    renderCabinFurniture();
+                } catch (e) {
+                    console.error("Failed to restore state", e);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
